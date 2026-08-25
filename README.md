@@ -13,7 +13,11 @@ OSZSO Vibe Coding Gateway 是一个运行在 ESP32-S3 上的 BLE 遥控器网关
 ## 网页界面预览
 
 <p align="center">
-  <img src="assets/web-ui-preview.png" alt="OSZSO Vibe Coding Gateway 网页配置界面" width="100%">
+  <img src="assets/web-ui-preview.png" alt="OSZSO Vibe Coding Gateway 遥控器与状态页面" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/web-ui-preview-details.png" alt="OSZSO Vibe Coding Gateway 按键映射、测试与日志页面" width="100%">
 </p>
 
 ## 项目亮点
@@ -99,7 +103,8 @@ platformio device monitor -p COMx -b 115200
 src/                    ESP32-S3 固件和嵌入式网页
 assets/oszso.png        OSZSO Logo
 assets/remote-user.png  遥控器实物图
-assets/web-ui-preview.png 网页配置界面截图
+assets/web-ui-preview.png 网页遥控器与状态截图
+assets/web-ui-preview-details.png 网页功能区截图
 assets/appreciation.png 项目赞赏码（仅用于 GitHub 页面）
 platformio.ini          PlatformIO 构建配置
 NOTICE.md               第三方来源和授权说明
