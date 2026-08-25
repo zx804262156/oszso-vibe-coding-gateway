@@ -1,4 +1,9 @@
 # OSZSO Vibe Coding Gateway
+<p align="center">
+  <img src="assets/oszso.png" alt="OSZSO" width="180">
+</p>
+
+<p align="center"><strong>Bluetooth Remote · USB HID · USB Microphone · Vibe Coding</strong></p>
 
 > 将蓝牙遥控器变成 AI 编程助手的实体语音键与快捷键控制器。
 
