@@ -10,6 +10,11 @@
 OSZSO Vibe Coding Gateway 是一个运行在 ESP32-S3 上的 BLE 遥控器网关。它通过蓝牙连接遥控器，再通过 USB OTG 向电脑提供标准 USB HID 键盘、媒体控制器和 UAC1 麦克风。所有配对、按键映射、快捷键和状态查看功能都通过网页完成，不需要安装 Windows、macOS 或 Linux 客户端。
 
 当前已用 Xiaomi Bluetooth Remote 2 Pro（RC003）完成实机验证，项目结构按可扩展的 BLE HID 遥控器适配器设计，后续可以增加更多型号。
+## 网页界面预览
+
+<p align="center">
+  <img src="assets/web-ui-preview.png" alt="OSZSO Vibe Coding Gateway 网页配置界面" width="100%">
+</p>
 
 ## 项目亮点
 
@@ -94,6 +99,7 @@ platformio device monitor -p COMx -b 115200
 src/                    ESP32-S3 固件和嵌入式网页
 assets/oszso.png        OSZSO Logo
 assets/remote-user.png  遥控器实物图
+assets/web-ui-preview.png 网页配置界面截图
 assets/appreciation.png 项目赞赏码（仅用于 GitHub 页面）
 platformio.ini          PlatformIO 构建配置
 NOTICE.md               第三方来源和授权说明
