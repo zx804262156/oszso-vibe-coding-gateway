@@ -108,9 +108,7 @@ LICENSE-GPL-3.0.txt     GPL 来源代码的原许可证
 <p align="center">
   <img src="assets/appreciation.png" alt="OSZSO 项目赞赏码" width="360">
 </p>
-
-支持完全自愿，不影响软件使用。赞赏码只放在 GitHub 文档中，不会嵌入 ESP32 固件网页。
-
+`n
 ## 版权与授权
 
 本仓库采用**混合授权**，不是一个可以整体按 MIT、Apache 或 GPL 使用的项目：
