@@ -1,0 +1,10 @@
+.pio/
+.pio-core/
+.vscode/
+_reference_*/
+src/remote_secrets.h
+*.log
+
+# Product-page reference gallery; the firmware uses only the user-provided image.
+assets/remote-*.jpg
+assets/remote-title.png
