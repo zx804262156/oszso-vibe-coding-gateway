@@ -94,11 +94,22 @@ platformio device monitor -p COMx -b 115200
 src/                    ESP32-S3 固件和嵌入式网页
 assets/oszso.png        OSZSO Logo
 assets/remote-user.png  遥控器实物图
+assets/appreciation.png 项目赞赏码（仅用于 GitHub 页面）
 platformio.ini          PlatformIO 构建配置
 NOTICE.md               第三方来源和授权说明
 LICENSE-OSZSO.md        OSZSO 自有代码授权条款
 LICENSE-GPL-3.0.txt     GPL 来源代码的原许可证
 ```
+
+## 支持与感谢
+
+如果这个项目对你有帮助，欢迎自愿支持项目的持续开发、兼容性测试和硬件调试。感谢每一位体验、反馈和支持 OSZSO Vibe Coding Gateway 的朋友。
+
+<p align="center">
+  <img src="assets/appreciation.png" alt="OSZSO 项目赞赏码" width="360">
+</p>
+
+支持完全自愿，不影响软件使用。赞赏码只放在 GitHub 文档中，不会嵌入 ESP32 固件网页。
 
 ## 版权与授权
 
