@@ -34,7 +34,7 @@ static void jsonReply(const String&s){server.send(200,"application/json; charset
 static void setupWeb(){
  server.on("/",HTTP_GET,[]{server.setContentLength(CONTENT_LENGTH_UNKNOWN);server.send_P(200,"text/html; charset=utf-8",INDEX_HTML);server.sendContent_P(WEB_UI_EXTRA_PREFIX);for(size_t off=0;off<REMOTE_USER_PNG_B64_LEN;off+=16384){size_t n=REMOTE_USER_PNG_B64_LEN-off;if(n>16384)n=16384;server.sendContent_P(REMOTE_USER_PNG_B64+off,n);}server.sendContent_P(WEB_UI_EXTRA_SUFFIX);});
  server.on("/api/status",HTTP_GET,[]{JsonDocument d;d["ble"]=remote.state();d["target"]=remote.target();d["battery"]=remote.battery();d["batteryKnown"]=remote.batteryKnown();d["voiceReady"]=remote.voiceReady();d["voiceActive"]=voiceActive;d["voiceShortcutHeld"]=voiceShortcutHeld;d["usbStarted"]=usbDeviceStarted();d["usbMounted"]=usbDeviceMounted();d["uacReady"]=uacMicReady();d["audioPackets"]=uacMicPackets();d["audioDropped"]=uacMicDroppedPackets();d["audioUsbShortWrites"]=uacMicUsbShortWrites();d["audioQueueDepth"]=uacMicQueueDepth();d["audioSampleRate"]=uacMicSampleRate();d["audioBits"]=uacMicBitsPerSample();d["audioChannels"]=uacMicChannels();Button e=lastEvent;d["lastButton"]=e==Button::NONE?"":buttonName(e);lastEvent=Button::NONE;String s;serializeJson(d,s);jsonReply(s);});
- server.on("/api/capabilities",HTTP_GET,[]{JsonDocument d;JsonArray adapters=d["remoteAdapters"].to<JsonArray>();adapters.add("xiaomi-rc003");d["genericBleHid"]=false;d["voiceAdapters"]=1;d["usbHid"]=true;d["usbUac1"]=true;d["audioSampleRate"]=uacMicSampleRate();d["audioBits"]=uacMicBitsPerSample();d["audioChannels"]=uacMicChannels();d["profiles"]=false;d["firmwareVersion"]="0.3";String s;serializeJson(d,s);jsonReply(s);});
+ server.on("/api/capabilities",HTTP_GET,[]{JsonDocument d;JsonArray adapters=d["remoteAdapters"].to<JsonArray>();adapters.add("xiaomi-rc003");d["genericBleHid"]=false;d["voiceAdapters"]=1;d["usbHid"]=true;d["usbUac1"]=true;d["audioSampleRate"]=uacMicSampleRate();d["audioBits"]=uacMicBitsPerSample();d["audioChannels"]=uacMicChannels();d["profiles"]=true;d["maxProfiles"]=4;d["firmwareVersion"]="0.4";String s;serializeJson(d,s);jsonReply(s);});
  server.on("/api/audio",HTTP_GET,[]{JsonDocument d;d["ready"]=uacMicReady();d["usbMounted"]=usbDeviceMounted();d["voiceReady"]=remote.voiceReady();d["voiceActive"]=voiceActive;d["sampleRate"]=uacMicSampleRate();d["bits"]=uacMicBitsPerSample();d["channels"]=uacMicChannels();d["packets"]=uacMicPackets();d["dropped"]=uacMicDroppedPackets();d["usbShortWrites"]=uacMicUsbShortWrites();d["queueDepth"]=uacMicQueueDepth();String s;serializeJson(d,s);jsonReply(s);});
  server.on("/api/logs",HTTP_GET,[]{jsonReply(appLogJson());});
  server.on("/api/wifi",HTTP_GET,[]{jsonReply(wifi.statusJson());});
@@ -50,6 +50,10 @@ static void setupWeb(){
  server.on("/api/mapping",HTTP_GET,[]{jsonReply(mappings.json());});
  server.on("/api/mapping",HTTP_POST,[]{String e;if(!mappings.loadJson(server.arg("plain"),e)){server.send(400,"text/plain",e);return;}jsonReply("{\"ok\":true}");});
  server.on("/api/reset",HTTP_POST,[]{mappings.reset();jsonReply("{\"ok\":true}");});
+ server.on("/api/profiles",HTTP_GET,[]{jsonReply(mappings.profilesJson());});
+ server.on("/api/profiles/select",HTTP_POST,[]{JsonDocument d;String e;if(deserializeJson(d,server.arg("plain"))){server.send(400,"text/plain","配置格式错误");return;}if(!mappings.selectProfile(d["id"]|"",e)){server.send(400,"text/plain",e);return;}jsonReply("{\"ok\":true}");});
+ server.on("/api/profiles/create",HTTP_POST,[]{JsonDocument d;String e,id;if(deserializeJson(d,server.arg("plain"))){server.send(400,"text/plain","配置格式错误");return;}if(!mappings.createProfile(d["name"]|"",id,e)){server.send(400,"text/plain",e);return;}JsonDocument out;out["ok"]=true;out["id"]=id;String s;serializeJson(out,s);jsonReply(s);});
+ server.on("/api/profiles/delete",HTTP_POST,[]{JsonDocument d;String e;if(deserializeJson(d,server.arg("plain"))){server.send(400,"text/plain","配置格式错误");return;}if(!mappings.deleteProfile(d["id"]|"",e)){server.send(400,"text/plain",e);return;}jsonReply("{\"ok\":true}");});
  server.on("/api/test-shortcut",HTTP_POST,[]{String action="CUSTOM:CTRL+SHIFT+D";if(server.hasArg("plain")){JsonDocument d;if(!deserializeJson(d,server.arg("plain"))){String requested=d["action"]|"";if(requested.startsWith("CUSTOM:"))action=requested;}}runUsbAction(action);jsonReply("{\"ok\":true}");});
  server.onNotFound([]{server.send(404,"text/plain","Not found");});server.begin();
 }
@@ -83,7 +87,7 @@ static void onVoiceControl(const uint8_t *data,size_t len){
  else if(data[0]==0x0A&&len>=7){int16_t predictor=(int16_t)(((uint16_t)data[4]<<8)|data[5]);uacMicSync(predictor,(int8_t)data[6]);appLog("ATVV 音频同步包已应用");}
 }
 void setup(){
- Serial.begin(115200);delay(250);appLog("OSZSO Vibe Coding Gateway v0.3 启动");
+ Serial.begin(115200);delay(250);appLog("OSZSO Vibe Coding Gateway v0.4 启动");
  mappings.begin();uacMicInit();usbActionsBegin();uacMicBegin();
  wifi.begin();
  setupWeb();remote.onReport(onRemoteReport);remote.onVoiceControl(onVoiceControl);remote.begin();
