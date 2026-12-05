@@ -3,6 +3,10 @@
 #include <stdint.h>
 void uacMicInit();
 void uacMicBegin();
+bool uacMicReady();
+uint32_t uacMicSampleRate();
+uint8_t uacMicBitsPerSample();
+uint8_t uacMicChannels();
 void uacMicReset();
 void uacMicSync(int16_t predictor,int8_t stepIndex);
 void uacMicFeedAdpcm(const uint8_t *data,size_t length);

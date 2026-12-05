@@ -6,8 +6,11 @@
 
 static USBHIDKeyboard keyboard;
 static USBHIDConsumerControl consumer;
+static bool usbStarted=false;
 
-void usbActionsBegin(){ keyboard.begin(); consumer.begin(); USB.productName("OSZSO Vibe Coding Gateway"); USB.manufacturerName("OSZSO"); USB.begin(); }
+void usbActionsBegin(){ keyboard.begin(); consumer.begin(); USB.productName("OSZSO Vibe Coding Gateway"); USB.manufacturerName("OSZSO"); usbStarted=USB.begin(); }
+bool usbDeviceStarted(){return usbStarted;}
+bool usbDeviceMounted(){return usbStarted && (bool)USB;}
 static void tap(uint8_t k){keyboard.press(k);delay(8);keyboard.releaseAll();}
 static void media(uint16_t k){consumer.press(k);delay(8);consumer.release();}
 static uint8_t customKey(const String &k){
