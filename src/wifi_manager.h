@@ -15,6 +15,8 @@ class WifiManager {
   int lastScan=-2;
   bool connecting=false;
   uint32_t connectStarted=0;
+  bool wasConnected=false;
+  uint32_t lastAttempt=0;
   void connectSaved();
 };
 

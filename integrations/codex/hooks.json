@@ -1,0 +1,12 @@
+{
+  "description": "OSZSO status indicator only. Sends lifecycle identifiers, never prompt text or approval decisions.",
+  "hooks": {
+    "UserPromptSubmit": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"working","event":"start","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "PreModelRequest": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"working","event":"resume","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "PreToolUse": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"working","event":"resume","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "PermissionRequest": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"approval","event":"approval","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "PostToolUse": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"working","event":"resume","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "Stop": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"completed","event":"complete","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}],
+    "Interrupt": [{"hooks":[{"type":"mcp_tool","server":"oszso_gateway","tool":"set_status","input":{"state":"stopped","event":"interrupt","source_id":"${session_id}","turn_id":"${turn_id}"},"timeout":2}]}]
+  }
+}

@@ -4,6 +4,13 @@ static Preferences prefs;
 
 static String profileKey(const String &id){ return String("map")+id.substring(1); }
 
+// VOICE is a press-to-talk control, not a short/long-press gesture. Migrate
+// legacy settings saved in the long-press slot without changing other keys.
+static void normalizeVoiceMapping(ButtonMapping &voice){
+  if((!voice.shortAction.length()||voice.shortAction=="NONE")&&voice.longAction.startsWith("CUSTOM:"))voice.shortAction=voice.longAction;
+  voice.longAction="NONE";voice.repeat=false;
+}
+
 void MappingStore::defaults() {
   for (auto &m:map) m={"NONE","NONE",false};
   map[(int)Button::UP].shortAction="KEY_UP";
@@ -18,6 +25,7 @@ void MappingStore::defaults() {
   map[(int)Button::VOL_DOWN]={"MEDIA_VOL_DOWN","MEDIA_VOL_DOWN",true};
   map[(int)Button::POWER].shortAction="MEDIA_PLAY_PAUSE";
   map[(int)Button::TV].shortAction="CHORD_GUI_P";
+  map[(int)Button::VOICE].shortAction="CUSTOM:CTRL+SHIFT+D";
 }
 int MappingStore::profileIndex(const String &id) const { for(uint8_t i=0;i<profileCount;i++)if(profiles[i].id==id)return i; return -1; }
 void MappingStore::persistProfiles(){
@@ -28,6 +36,7 @@ void MappingStore::persistProfiles(){
 void MappingStore::loadProfile(const String &id){
   defaults(); String s=prefs.getString(profileKey(id).c_str(),""); String e;
   if(s.length()) { JsonDocument d; if(!deserializeJson(d,s)){JsonObject o=d["buttons"];if(!o.isNull())for(JsonPair kv:o){Button b=buttonFromName(kv.key().c_str());if(b!=Button::UNKNOWN&&b!=Button::NONE){map[(int)b].shortAction=kv.value()["short"]|"NONE";map[(int)b].longAction=kv.value()["long"]|"NONE";map[(int)b].repeat=kv.value()["repeat"]|false;}}} }
+  normalizeVoiceMapping(map[(int)Button::VOICE]);
   activeProfile=id; persist();
 }
 void MappingStore::begin(){
@@ -55,6 +64,7 @@ bool MappingStore::loadJson(const String &s,String &error){
   JsonDocument d; auto err=deserializeJson(d,s); if(err){error=err.c_str();return false;}
   JsonObject o=d["buttons"]; if(o.isNull()){error="缺少 buttons";return false;}
   for(JsonPair kv:o){ Button b=buttonFromName(kv.key().c_str()); if(b==Button::UNKNOWN||b==Button::NONE)continue; map[(int)b].shortAction=kv.value()["short"]|"NONE"; map[(int)b].longAction=kv.value()["long"]|"NONE"; map[(int)b].repeat=kv.value()["repeat"]|false; }
+  normalizeVoiceMapping(map[(int)Button::VOICE]);
   persist(); return true;
 }
 void MappingStore::persist(){String s=json();prefs.putString(profileKey(activeProfile).c_str(),s);prefs.putString("mapping",s);}

@@ -44,7 +44,7 @@ static bool customShortcut(String action,bool releaseAfter){
   if(releaseAfter){delay(12);keyboard.releaseAll();}
   return true;
 }
-void pressUsbAction(const String &a){if(a.startsWith("CUSTOM:")){if(customShortcut(a,false))appLog("USB HID 保持按下");}else runUsbAction(a);}
+bool pressUsbAction(const String &a){if(a.startsWith("CUSTOM:")){if(customShortcut(a,false)){appLog("USB HID 保持按下");return true;}}else runUsbAction(a);return false;}
 void releaseUsbAction(){keyboard.releaseAll();appLog("USB HID 已释放");}
 void runUsbAction(const String &a){
   if(a=="NONE"||!a.length())return;

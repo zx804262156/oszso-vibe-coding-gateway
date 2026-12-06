@@ -5,6 +5,23 @@ _reference_*/
 src/remote_secrets.h
 *.log
 
+# Local credentials, client state and developer dependencies.
+.env
+.env.*
+!.env.example
+.codex/
+node_modules/
+__pycache__/
+*.py[cod]
+*.oszso-backup-*
+
+# Build dumps and private audio captures; publish releases separately.
+*.bin
+*.elf
+*.pcm
+*.wav
+*.mp3
+
 # Product-page reference gallery; the firmware uses only the user-provided image.
 assets/remote-*.jpg
 assets/remote-title.png

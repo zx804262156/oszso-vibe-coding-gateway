@@ -9,9 +9,13 @@
 #include "wifi_manager.h"
 #include "web_ui.h"
 #include "web_ui_extra.h"
+#include "web_theme_dark.h"
+#include "web_console.h"
 #include "remote_user_asset.h"
 #include "uac_mic.h"
 #include "app_log.h"
+#include "button_led.h"
+#include "gpt_bridge.h"
 
 static WebServer server(80);
 static BleRemote remote;
@@ -30,13 +34,29 @@ static bool voiceShortcutHeld=false;
 static uint32_t bootLowSince=0;
 static bool bootResetDone=false;
 
+static void holdVoiceShortcut(){
+ if(voiceShortcutHeld)return;
+ if(!usbDeviceMounted()){appLog("语音快捷键未发送：USB OTG 主机未连接");return;}
+ const String action=mappings.get(Button::VOICE).shortAction;
+ voiceShortcutHeld=pressUsbAction(action);
+ if(voiceShortcutHeld)appLog(String("语音键按住：保持快捷键 ")+action);
+}
+static void endVoiceSession(const char *reason){
+ if(voiceShortcutHeld){releaseUsbAction();voiceShortcutHeld=false;appLog(String("语音快捷键已释放：")+reason);}
+ voiceActive=false;voiceKeyDown=false;voiceRequest=0;
+}
+
 static void jsonReply(const String&s){server.send(200,"application/json; charset=utf-8",s);}
 static void setupWeb(){
- server.on("/",HTTP_GET,[]{server.setContentLength(CONTENT_LENGTH_UNKNOWN);server.send_P(200,"text/html; charset=utf-8",INDEX_HTML);server.sendContent_P(WEB_UI_EXTRA_PREFIX);for(size_t off=0;off<REMOTE_USER_PNG_B64_LEN;off+=16384){size_t n=REMOTE_USER_PNG_B64_LEN-off;if(n>16384)n=16384;server.sendContent_P(REMOTE_USER_PNG_B64+off,n);}server.sendContent_P(WEB_UI_EXTRA_SUFFIX);});
+ gptBridgeBegin(server);
+ server.on("/",HTTP_GET,[]{server.setContentLength(CONTENT_LENGTH_UNKNOWN);server.send_P(200,"text/html; charset=utf-8",INDEX_HTML);server.sendContent_P(WEB_UI_EXTRA_PREFIX);for(size_t off=0;off<REMOTE_USER_PNG_B64_LEN;off+=16384){size_t n=REMOTE_USER_PNG_B64_LEN-off;if(n>16384)n=16384;server.sendContent_P(REMOTE_USER_PNG_B64+off,n);}server.sendContent_P(WEB_UI_EXTRA_SUFFIX);server.sendContent_P(WEB_UI_DARK_OVERRIDE);server.sendContent_P(WEB_CONSOLE);server.sendContent("</body></html>");});
  server.on("/api/status",HTTP_GET,[]{JsonDocument d;d["ble"]=remote.state();d["target"]=remote.target();d["battery"]=remote.battery();d["batteryKnown"]=remote.batteryKnown();d["voiceReady"]=remote.voiceReady();d["voiceActive"]=voiceActive;d["voiceShortcutHeld"]=voiceShortcutHeld;d["usbStarted"]=usbDeviceStarted();d["usbMounted"]=usbDeviceMounted();d["uacReady"]=uacMicReady();d["audioPackets"]=uacMicPackets();d["audioDropped"]=uacMicDroppedPackets();d["audioUsbShortWrites"]=uacMicUsbShortWrites();d["audioQueueDepth"]=uacMicQueueDepth();d["audioSampleRate"]=uacMicSampleRate();d["audioBits"]=uacMicBitsPerSample();d["audioChannels"]=uacMicChannels();Button e=lastEvent;d["lastButton"]=e==Button::NONE?"":buttonName(e);lastEvent=Button::NONE;String s;serializeJson(d,s);jsonReply(s);});
  server.on("/api/capabilities",HTTP_GET,[]{JsonDocument d;JsonArray adapters=d["remoteAdapters"].to<JsonArray>();adapters.add("xiaomi-rc003");d["genericBleHid"]=false;d["voiceAdapters"]=1;d["usbHid"]=true;d["usbUac1"]=true;d["audioSampleRate"]=uacMicSampleRate();d["audioBits"]=uacMicBitsPerSample();d["audioChannels"]=uacMicChannels();d["profiles"]=true;d["maxProfiles"]=4;d["firmwareVersion"]="0.4";String s;serializeJson(d,s);jsonReply(s);});
  server.on("/api/audio",HTTP_GET,[]{JsonDocument d;d["ready"]=uacMicReady();d["usbMounted"]=usbDeviceMounted();d["voiceReady"]=remote.voiceReady();d["voiceActive"]=voiceActive;d["sampleRate"]=uacMicSampleRate();d["bits"]=uacMicBitsPerSample();d["channels"]=uacMicChannels();d["packets"]=uacMicPackets();d["dropped"]=uacMicDroppedPackets();d["usbShortWrites"]=uacMicUsbShortWrites();d["queueDepth"]=uacMicQueueDepth();String s;serializeJson(d,s);jsonReply(s);});
  server.on("/api/logs",HTTP_GET,[]{jsonReply(appLogJson());});
+ server.on("/api/led",HTTP_GET,[]{jsonReply(buttonLedJson());});
+ server.on("/api/led",HTTP_POST,[]{String error;if(!buttonLedConfigure(server.arg("plain"),error)){server.send(400,"text/plain; charset=utf-8",error);return;}jsonReply(buttonLedJson());});
+ server.on("/api/led/test",HTTP_POST,[]{String target="both";if(server.arg("plain").length()){JsonDocument d;if(deserializeJson(d,server.arg("plain"))){server.send(400,"text/plain; charset=utf-8","测试配置格式错误");return;}target=d["target"]|"both";}if(target!="both"&&target!="voice"&&target!="key"){server.send(400,"text/plain; charset=utf-8","未知灯光测试类型");return;}if(!buttonLedTest(target)){server.send(409,"text/plain; charset=utf-8","请先启用指示灯，并在语音结束后测试");return;}jsonReply("{\"ok\":true}");});
  server.on("/api/wifi",HTTP_GET,[]{jsonReply(wifi.statusJson());});
  server.on("/api/wifi/scan",HTTP_POST,[]{wifi.scan();jsonReply("{\"ok\":true}");});
  server.on("/api/wifi/networks",HTTP_GET,[]{jsonReply(wifi.networksJson());});
@@ -71,7 +91,7 @@ static void onRemoteReport(uint16_t page,const uint8_t*d,size_t n){
    return;
  }
  if(b!=Button::NONE){
-   if(activeButton!=b){activeButton=b;pressAt=millis();lastRepeat=pressAt;longFired=false;lastEvent=b;}
+   if(activeButton!=b){activeButton=b;pressAt=millis();lastRepeat=pressAt;longFired=false;lastEvent=b;buttonLedPulse();}
  // RC003 may emit an empty HID report while its microphone is still held.
  // Do not send ATVV MIC_CLOSE here: the authoritative end signal is ATVV
  // control opcode 0x00, otherwise sustained speech gets cut off.
@@ -89,20 +109,31 @@ static void onVoiceControl(const uint8_t *data,size_t len){
 void setup(){
  Serial.begin(115200);delay(250);appLog("OSZSO Vibe Coding Gateway v0.4 启动");
  mappings.begin();uacMicInit();usbActionsBegin();uacMicBegin();
+ buttonLedBegin();
  wifi.begin();
  setupWeb();remote.onReport(onRemoteReport);remote.onVoiceControl(onVoiceControl);remote.begin();
 }
 void loop(){
  server.handleClient();wifi.loop();handleBootWifiReset();remote.loop();uacMicLoop();
+ if((voiceActive||voiceShortcutHeld||voiceKeyDown)&&remote.state()!="connected"){
+   voiceStreamRequest=0;endVoiceSession("遥控器断开");
+ }
  int8_t request=voiceRequest;
  if(request==1){
    voiceRequest=0;
-   if(!voiceActive){uacMicReset();voiceActive=remote.startVoice();}
+   if(!voiceActive&&remote.voiceReady()){
+     uacMicReset();
+     // Wait for ATVV's stream-start acknowledgement before holding host keys.
+     // A microphone-open request alone must not leave a shortcut stuck down.
+     voiceActive=remote.startVoice();
+     if(!voiceActive)endVoiceSession("音频启动失败");
+   }
  }
  int8_t stream=voiceStreamRequest;
- if(stream==1){voiceStreamRequest=0;uacMicReset();voiceActive=true;if(!voiceShortcutHeld){pressUsbAction(mappings.get(Button::VOICE).shortAction);voiceShortcutHeld=true;}appLog("ATVV 音频流开始");}
- else if(stream==-1){voiceStreamRequest=0;if(voiceActive){if(voiceShortcutHeld){releaseUsbAction();voiceShortcutHeld=false;}voiceActive=false;appLog("ATVV 音频流结束");}}
+ if(stream==1){voiceStreamRequest=0;uacMicReset();voiceActive=true;holdVoiceShortcut();appLog("ATVV 音频流开始");}
+ else if(stream==-1){voiceStreamRequest=0;endVoiceSession("遥控语音键松开");appLog("ATVV 音频流结束");}
  Button released=releasedPending;if(released!=Button::NONE){releasedPending=Button::NONE;runUsbAction(mappings.get(released).shortAction);}
  Button b=activeButton;if(b!=Button::NONE){uint32_t now=millis();ButtonMapping m=mappings.get(b);if(!longFired&&now-pressAt>=600){longFired=true;lastRepeat=now;runUsbAction(m.longAction);}else if(longFired&&m.repeat&&now-lastRepeat>=120){lastRepeat=now;runUsbAction(m.longAction);}}
+ buttonLedLoop(voiceActive||voiceKeyDown||voiceRequest==1);
  delay(2);
 }

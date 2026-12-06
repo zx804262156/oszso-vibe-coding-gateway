@@ -1,0 +1,8 @@
+# Merge this section into the client's existing config.toml. Do not replace it.
+# Documentation-only address: replace it with your ESP32's actual LAN address.
+# 192.0.2.1 is reserved for examples and is not a working device address.
+[mcp_servers.oszso_gateway]
+url = "http://192.0.2.1/mcp"
+startup_timeout_sec = 5
+tool_timeout_sec = 2
+required = false
